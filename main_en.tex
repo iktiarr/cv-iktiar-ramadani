@@ -1,0 +1,54 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage[left=3cm, right=2cm, top=2cm, bottom=2cm]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fontawesome5}
+\usepackage{parskip}
+\usepackage{hyperref}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{primary}{RGB}{0, 0, 0}
+\hypersetup{colorlinks=true,linkcolor=primary,urlcolor=primary}
+
+\titlespacing*{\section}{0pt}{12pt}{8pt}
+\titleformat{\section}{\Large\bfseries\uppercase}{}{0em}{}
+[\titlerule]
+
+\newcommand{\resumeEntry}[4]{
+  \noindent
+  \textbf{#1} \hfill \textbf{#4} \\
+  \textit{#2} \hfill \textit{#3}
+  \vspace{-2pt}
+}
+
+\newcommand{\resumeSimpleEntry}[2]{
+  \noindent
+  \textbf{#1} \hfill \textbf{#2}
+  \vspace{-3pt}
+}
+
+\setlist[itemize]{
+    leftmargin=*,
+    nosep,
+    label={\footnotesize\textbullet},
+    topsep=2pt,
+    itemsep=2pt
+}
+
+\begin{document}
+
+\input{en/header}
+
+\vspace{0.5cm}
+
+\input{en/profil}
+\input{en/pendidikan}
+\input{en/organisasi}
+\input{en/pengalaman}
+\input{en/keahlian}
+\input{en/sertifikasi}
+\input{en/proyek}
+
+\end{document}
