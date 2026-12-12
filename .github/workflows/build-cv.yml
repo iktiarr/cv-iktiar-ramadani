@@ -11,6 +11,10 @@ on:
   schedule:
     - cron: "0 17 * * *"
 
+concurrency:
+  group: build-cv-main
+  cancel-in-progress: false
+
 permissions:
   contents: write
 
@@ -26,7 +30,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Sync Projects from Hygraph
         env:
@@ -54,6 +58,7 @@ jobs:
           git add proyek.tex CV_Iktiar_Ramadani.pdf
           if ! git diff --cached --quiet; then
             git commit -m "chore(cv): sync Hygraph projects & rebuild CV PDF [skip ci]"
+            git pull --rebase --autostash origin main
             git push
           else
             echo "No changes to CV."
