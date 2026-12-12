@@ -5,7 +5,7 @@ const endpoint = (process.env.HYGRAPH_API || "").trim();
 const token = (process.env.HYGRAPH_API_TOKEN || "").trim();
 
 if (!endpoint) {
-  console.log("HYGRAPH_API not set; keeping existing proyek.tex.");
+  console.log("HYGRAPH_API not set; keeping existing proyek.tex and sertifikasi.tex.");
   process.exit(0);
 }
 
@@ -51,7 +51,7 @@ function buildSummary(post) {
 }
 
 const QUERY = `
-  query GetCvProjects {
+  query GetCvHygraphData {
     posts(stage: PUBLISHED, first: 100, orderBy: tanggal_DESC, locales: [id]) {
       id
       judul
@@ -61,6 +61,13 @@ const QUERY = `
       tanggal
       deskripsi {
         text
+      }
+    }
+    sertifikats(stage: PUBLISHED, first: 100, orderBy: createdAt_DESC) {
+      id
+      nama
+      file {
+        url
       }
     }
   }
@@ -91,33 +98,41 @@ async function main() {
     return Boolean(p?.judul) && !EXCLUDED_JENIS.has(jenis);
   });
 
-  if (projects.length === 0) {
-    console.log("No matching Hygraph projects returned; keeping existing proyek.tex.");
-    return;
-  }
+  if (projects.length > 0) {
+    const lines = ["\\section{Proyek \\& Portofolio}", ""];
+    for (const post of projects) {
+      const title = escapeLatex(post.judul);
+      const summary = escapeLatex(buildSummary(post));
+      const link = (post.link || "").trim();
 
-  const lines = ["\\section{Proyek \\& Portofolio}", ""];
-
-  for (const post of projects) {
-    const title = escapeLatex(post.judul);
-    const summary = escapeLatex(buildSummary(post));
-    const link = (post.link || "").trim();
-
-    lines.push(`\\resumeSimpleEntry{${title}}{}`);
-    lines.push("\\begin{itemize}");
-    lines.push(`    \\item ${summary}`);
-    if (link && /^https?:\/\//i.test(link)) {
-      const safeHref = escapeHrefUrl(link);
-      const displayHost = escapeLatex(formatDisplayHost(link));
-      lines.push(`    \\item \\textbf{Tautan Proyek:} \\href{${safeHref}}{${displayHost}}`);
+      lines.push(`\\resumeSimpleEntry{${title}}{}`);
+      lines.push("\\begin{itemize}");
+      lines.push(`    \\item ${summary}`);
+      if (link && /^https?:\/\//i.test(link)) {
+        const safeHref = escapeHrefUrl(link);
+        const displayHost = escapeLatex(formatDisplayHost(link));
+        lines.push(`    \\item \\textbf{Tautan Proyek:} \\href{${safeHref}}{${displayHost}}`);
+      }
+      lines.push("\\end{itemize}");
+      lines.push("");
     }
-    lines.push("\\end{itemize}");
-    lines.push("");
+    fs.writeFileSync(path.resolve(process.cwd(), "proyek.tex"), lines.join("\n"), "utf8");
+    console.log(`Updated proyek.tex with ${projects.length} projects.`);
   }
 
-  const targetPath = path.resolve(process.cwd(), "proyek.tex");
-  fs.writeFileSync(targetPath, lines.join("\n"), "utf8");
-  console.log(`Updated proyek.tex with ${projects.length} projects from Hygraph.`);
+  const allCerts = Array.isArray(json?.data?.sertifikats) ? json.data.sertifikats : [];
+  const certs = allCerts.filter((c) => c?.nama && c?.file?.[0]?.url);
+  if (certs.length > 0) {
+    const certLines = ["\\section{Sertifikasi \\& Lisensi}", "", "\\begin{itemize}[leftmargin=0.15in, itemsep=3pt]"];
+    for (const c of certs) {
+      const name = escapeLatex(c.nama);
+      const safeUrl = escapeHrefUrl(c.file[0].url);
+      certLines.push(`    \\item \\textbf{${name}} — \\href{${safeUrl}}{Lihat Sertifikat}`);
+    }
+    certLines.push("\\end{itemize}", "");
+    fs.writeFileSync(path.resolve(process.cwd(), "sertifikasi.tex"), certLines.join("\n"), "utf8");
+    console.log(`Updated sertifikasi.tex with ${certs.length} certificates.`);
+  }
 }
 
 main().catch((err) => {
